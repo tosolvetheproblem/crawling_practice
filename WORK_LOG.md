@@ -67,6 +67,14 @@
 - **~08:58** GitHub `tosolvetheproblem/crawling_practice`(공개)에 올리고 Pages를 `main` 브랜치의 `/docs`로 설정
 - **08:58** 배포 완료 확인 (HTTP 200): https://tosolvetheproblem.github.io/crawling_practice/
 
+### 소스 코드 주석 강화
+- **09:09** `step1_structure.py`, `first_crawler.py`, `crawler.py` 주석 보강
+  - 파일 맨 위에 안내 추가: 목적, 실행 방법, 실행 결과, 이 파일에서 배우는 것
+  - 각 부분이 크롤링 ① 가져오기 ② 찾기 ③ 저장하기 중 어디인지 표시
+  - 줄마다 "왜 이렇게 하는지" 설명 추가 (예: `extend`와 `append` 차이, 404를 오류가 아닌 "끝" 신호로 처리하는 이유)
+  - 직접 해볼 `[실습]` 표시 추가 (인코딩 끄기, 별점 출력, 50페이지 전체 수집)
+  - 확인: 코드 자체는 바뀌지 않음(AST 비교). 세 파일 모두 이전과 같은 결과, 새로 만든 books.csv도 기존 파일과 동일
+
 ---
 
 ## 파일 목록
@@ -89,3 +97,26 @@
 2. 4단계: `clean.py` 작성·실행 → `books_clean.csv` 생성
 3. 5단계: 별점별 평균 가격 확인
 4. (선택) `range(1, 4)`를 `range(1, 51)`로 바꿔 1,000권 전체 수집
+
+---
+
+## 2026-11-30 (월) — Steam API 크롤러 프로젝트 시작
+
+### 수집 대상 변경
+- **~오전** 메이플스토리 대신 Steam으로 수집 대상 변경 결정 (회의)
+- **~오전** 수집 대상 게임 20개 목록 확정 (`게임 유저 댓글 데이터 수집.md`)
+- **~오전** 수집 데이터 스펙 작성: API 컬럼·필터링·라벨링 계획 (`PaperBird_유저반응모니터링_수집데이터.md`)
+- **~오전** 에이전트 프롬프트 작성 (`paperbird_steam_agent.md`)
+
+### PaperBird 레포 티켓
+- **~오전** #35 `[fullstack] Steam app_ids.csv 구성 및 API 단건 호출 검증` (S) 생성
+- **~오전** #36 `[fullstack] Steam 게임 리뷰 수집기 구현 (20개 게임, CSV 출력)` (M) 생성
+
+### 학습 페이지
+- **~오전** `docs/steam.html` 작성 — Steam Web API, cursor 페이지네이션, SHA-256 해시, 게임 20개 목록, 작업 순서
+
+## 다음에 할 일 (11/30~)
+1. PaperBird #35: `app_ids.csv` 20개 작성 & API 단건 호출 검증
+2. PaperBird #36: `collect_steam.py` 구현 → 1개 게임 시험 수집
+3. `docs/steam.html` commit → GitHub Pages 배포 확인
+4. 전체 20개 게임 수집 실행

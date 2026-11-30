@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam 리뷰 수집 — API 학습 페이지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Steam review collector learning page
+   COLOUR same system as index.html + steam-teal accent #1b9aaa for callouts */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1024);--ink:light-dark(#14161c,#e9ecf7);--mute:light-dark(#555b6b,#a3aac2);--band:light-dark(#2342c9,#17256a);--panel:light-dark(#ffffff,#121a3d);--line:light-dark(#dfe3ee,#2a3463);--soft:light-dark(#f2f4fb,#151d45);--hi:#ffd84d;--hink:#14161c;--ok:light-dark(#1d7a46,#6fd39b);--teal:light-dark(#1b9aaa,#4fc3cf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:68px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,h3,h4{line-height:1.15;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,46px)}
+h2{font-size:clamp(22px,3vw,30px);margin-bottom:12px}
+h3{font-size:19px;margin:28px 0 8px}
+h4{font-size:15px;color:var(--mute);font-weight:600;margin:16px 0 6px}
+p{margin:0 0 10px;max-width:68ch}
+a{color:var(--teal)}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{font-size:.88em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+/* nav */
+nav{position:sticky;top:0;z-index:99;background:var(--band);padding:0 max(5vw,16px);display:flex;align-items:center;gap:24px;height:52px;overflow-x:auto;white-space:nowrap}
+nav a{color:#dfe5ff;font-size:14px;font-weight:600;text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+nav a:hover{color:#fff;border-bottom-color:var(--hi)}
+nav .home{color:var(--hi);font-weight:700}
+/* hero */
+.hero{background:var(--band);color:#fff;padding-block:clamp(36px,6vw,80px)}
+.hero p{color:#c8d4ff;font-size:17px;max-width:60ch}
+.badge-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;background:#ffffff22;color:#fff;letter-spacing:.04em}
+.badge.teal{background:var(--teal);color:#fff}
+/* section cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,32px);margin-bottom:20px}
+/* param table */
+.ptable{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+.ptable th{background:var(--soft);text-align:left;padding:7px 10px;font-size:13px;color:var(--mute)}
+.ptable td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.ptable td:first-child{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--teal);white-space:nowrap}
+.ptable td.req{color:var(--ok);font-weight:700;font-size:12px;white-space:nowrap}
+/* code block */
+.codeblock{background:#0c1024;color:#e9ecf7;border-radius:10px;padding:18px 20px;font-size:13px;line-height:1.65;overflow-x:auto;margin:14px 0;position:relative}
+.codeblock .cm{color:#6a7fab}.codeblock .kw{color:#a78bfa}.codeblock .st{color:#86efac}.codeblock .nu{color:#fbbf24}.codeblock .fn{color:#67e8f9}.codeblock .va{color:#e9ecf7}
+.copy-btn{position:absolute;top:10px;right:10px;background:#ffffff18;border:none;color:#a3aac2;font:600 12px/1 "IBM Plex Sans KR",sans-serif;padding:5px 10px;border-radius:6px;cursor:pointer}
+.copy-btn:hover{background:#ffffff30;color:#fff}
+/* flow diagram */
+.flow-steps{display:flex;flex-wrap:wrap;gap:0;margin:18px 0}
+.fstep{flex:1;min-width:140px;padding:14px 16px;background:var(--soft);border:1px solid var(--line);position:relative}
+.fstep:first-child{border-radius:10px 0 0 10px}
+.fstep:last-child{border-radius:0 10px 10px 0}
+.fstep::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:18px;z-index:1}
+.fstep:last-child::after{display:none}
+.fstep .num{font-size:11px;font-weight:700;color:var(--teal);letter-spacing:.08em;margin-bottom:4px}
+.fstep .label{font-size:14px;font-weight:700}
+.fstep .sub{font-size:12px;color:var(--mute);margin-top:2px}
+/* game grid */
+.game-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:14px}
+.game-card{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.game-card .gname{font-weight:700;font-size:14px}
+.game-card .gid{font:600 12px/1 "JetBrains Mono",monospace;color:var(--teal);margin-top:4px}
+.game-card a{font-size:12px;color:var(--mute);text-decoration:none}
+.game-card a:hover{color:var(--teal)}
+/* work order */
+.order-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.order-list li{display:flex;gap:14px;align-items:flex-start}
+.order-list .oi{width:28px;height:28px;border-radius:50%;background:var(--band);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.order-list .ot{flex:1}
+.order-list .otitle{font-weight:700;font-size:15px}
+.order-list .osub{font-size:13px;color:var(--mute);margin-top:3px}
+/* callout */
+.callout{border-left:4px solid var(--teal);background:var(--soft);padding:12px 16px;border-radius:0 8px 8px 0;margin:14px 0;font-size:14px}
+.callout strong{color:var(--teal)}
+/* work log */
+.log-entry{border-left:3px solid var(--line);padding-left:16px;margin-bottom:24px}
+.log-entry .log-date{font-weight:700;font-size:15px;color:var(--teal);margin-bottom:8px}
+.log-row{display:flex;gap:10px;align-items:baseline;font-size:14px;margin-bottom:5px}
+.log-row .ts{font:600 12px/1 "JetBrains Mono",monospace;color:var(--mute);white-space:nowrap;width:48px}
+.log-row .msg{flex:1}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;white-space:nowrap}
+.tag.start{background:light-dark(#dbeafe,#1e3a5f);color:light-dark(#1d4ed8,#60a5fa)}
+.tag.done{background:light-dark(#dcfce7,#14532d);color:light-dark(#15803d,#4ade80)}
+.tag.ticket{background:light-dark(#fef9c3,#422006);color:light-dark(#854d0e,#fbbf24)}
+/* theme toggle */
+.theme-btn{position:fixed;bottom:20px;right:20px;width:40px;height:40px;border-radius:50%;border:none;background:var(--band);color:#fff;font-size:18px;cursor:pointer;box-shadow:0 2px 8px #0004}
+@media(max-width:600px){.flow-steps{flex-direction:column}.fstep::after{content:"↓";right:auto;left:50%;top:auto;bottom:-16px;transform:translateX(-50%)}.fstep{border-radius:0;border-bottom:none}.fstep:last-child{border-bottom:1px solid var(--line);border-radius:0 0 10px 10px}.fstep:first-child{border-radius:10px 10px 0 0}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="home">← 기초 크롤링</a>
+  <a href="#api">API 개요</a>
+  <a href="#endpoint">엔드포인트</a>
+  <a href="#pagination">페이지네이션</a>
+  <a href="#privacy">개인정보</a>
+  <a href="#games">게임 목록</a>
+  <a href="#order">작업 순서</a>
+  <a href="#log">작업 로그</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap band">
+    <h1>Steam 게임 리뷰 수집</h1>
+    <p style="margin-top:12px">Steam Web API로 20개 게임의 한국어 리뷰를 수집하는 방법을 단계별로 공부합니다.<br>기초 크롤링(HTML 파싱)과 달리, 이번엔 사이트가 직접 열어 준 <strong>공식 API</strong>를 사용합니다.</p>
+    <div class="badge-row">
+      <span class="badge teal">Steam Web API</span>
+      <span class="badge">IUserReviewsService</span>
+      <span class="badge">cursor 페이지네이션</span>
+      <span class="badge">SHA-256 해시</span>
+      <span class="badge">20개 게임</span>
+    </div>
+  </div>
+</section>
+
+<!-- API 개요 -->
+<section id="api" class="band">
+  <div class="wrap">
+    <h2>API란, 왜 쓰나요?</h2>
+    <p>이번에 수집할 Steam 리뷰는 <strong>HTML을 직접 긁는 방식이 아닙니다.</strong> Steam이 공식으로 열어 준 API(Application Programming Interface)를 사용합니다.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
+      <div class="card">
+        <h4>HTML 파싱 방식 (기초 크롤링)</h4>
+        <p style="font-size:14px">웹 페이지를 사람이 보는 것처럼 가져온 뒤, HTML 태그를 분석해 원하는 값을 찾아냄.<br>사이트 디자인이 바뀌면 코드가 고장 날 수 있음.</p>
+      </div>
+      <div class="card" style="border-color:var(--teal)">
+        <h4>API 방식 (이번 작업)</h4>
+        <p style="font-size:14px">Steam 서버에 "게임 X의 리뷰 주세요"라고 요청하면, 서버가 JSON 형식으로 데이터만 깔끔하게 돌려줌.<br>구조가 안정적이고 대량 수집에 적합.</p>
+      </div>
+    </div>
+    <div class="callout" style="margin-top:20px">
+      <strong>⚠️ 주의</strong> — Steam에는 오래된 <code>/appreviews</code> 엔드포인트와 새로운 <code>IUserReviewsService/GetAppReviews</code>가 있습니다. 오래된 것은 지원 종료 예정이라 <strong>새 엔드포인트만 사용</strong>합니다.
+    </div>
+  </div>
+</section>
+
+<!-- 엔드포인트 -->
+<section id="endpoint" class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>엔드포인트 & 파라미터</h2>
+
+    <div class="card">
+      <h3 style="margin-top:0">요청 URL</h3>
+      <div class="codeblock">
+<span class="cm"># 기본 형태</span>
+<span class="va">GET</span> https://store.steampowered.com/IUserReviewsService/GetAppReviews/v1/
+    ?input_json={"appid":413150,"filter":"recent","language":"koreana","cursor":"*","count":100}
+
+<span class="cm"># Python 예시</span>
+<span class="kw">import</span> <span class="va">requests, json</span>
+
+params = {
+    <span class="st">"input_json"</span>: json.dumps({
+        <span class="st">"appid"</span>: <span class="nu">413150</span>,          <span class="cm"># Stardew Valley</span>
+        <span class="st">"filter"</span>: <span class="st">"recent"</span>,        <span class="cm"># recent | updated | all</span>
+        <span class="st">"language"</span>: <span class="st">"koreana"</span>,     <span class="cm"># koreana = 한국어, all = 전체</span>
+        <span class="st">"cursor"</span>: <span class="st">"*"</span>,            <span class="cm"># 첫 페이지는 "*", 이후는 응답의 cursor 값</span>
+        <span class="st">"count"</span>: <span class="nu">100</span>,            <span class="cm"># 한 번에 최대 100개</span>
+        <span class="st">"filter_offtopic_activity"</span>: <span class="nu">1</span>  <span class="cm"># 어뷰징 리뷰 제외</span>
+    })
+}
+res = requests.get(<span class="st">"https://store.steampowered.com/IUserReviewsService/GetAppReviews/v1/"</span>, params=params)
+data = res.json()[<span class="st">"response"</span>]
+      </div>
+
+      <h3>주요 파라미터</h3>
+      <table class="ptable">
+        <tr><th>파라미터</th><th>필수</th><th>값 / 설명</th></tr>
+        <tr><td>appid</td><td class="req">필수</td><td>Steam App ID (숫자). URL에서 <code>/app/<b>413150</b>/</code> 부분</td></tr>
+        <tr><td>filter</td><td></td><td><code>recent</code> 최신순 / <code>updated</code> 수정순 / <code>all</code> 전체 (전체 수집엔 all 사용)</td></tr>
+        <tr><td>language</td><td></td><td><code>koreana</code> 한국어 / <code>all</code> 전체 언어</td></tr>
+        <tr><td>cursor</td><td class="req">필수</td><td>첫 호출은 <code>"*"</code>, 다음 페이지는 이전 응답의 <code>cursor</code> 값</td></tr>
+        <tr><td>count</td><td></td><td>한 번에 받을 최대 개수. 최대 100</td></tr>
+        <tr><td>filter_offtopic_activity</td><td></td><td><code>1</code>로 설정하면 어뷰징·이벤트성 리뷰 제외</td></tr>
+      </table>
+    </div>
+
+    <div class="card" style="margin-top:0">
+      <h3 style="margin-top:0">응답 구조 (JSON)</h3>
+      <div class="codeblock">
+{
+  <span class="st">"response"</span>: {
+    <span class="st">"reviews"</span>: [         <span class="cm"># 리뷰 배열</span>
+      {
+        <span class="st">"recommendationid"</span>: <span class="st">"163827401"</span>,  <span class="cm"># review_id (중복 제거 키)</span>
+        <span class="st">"author"</span>: {
+          <span class="st">"steamid"</span>: <span class="st">"76561198..."</span>,     <span class="cm"># ⚠️ SHA-256 해시 후 저장, 원본 버림</span>
+          <span class="st">"playtime_at_review"</span>: <span class="nu">4200</span>,   <span class="cm"># 리뷰 작성 시 플레이 시간(분)</span>
+          <span class="st">"playtime_forever"</span>: <span class="nu">9871</span>,     <span class="cm"># 총 플레이 시간(분)</span>
+          <span class="st">"num_reviews"</span>: <span class="nu">12</span>
+        },
+        <span class="st">"language"</span>: <span class="st">"koreana"</span>,
+        <span class="st">"review"</span>: <span class="st">"정말 재밌는 게임입니다..."</span>,  <span class="cm"># review_text</span>
+        <span class="st">"timestamp_created"</span>: <span class="nu">1700000000</span>,  <span class="cm"># Unix 초 → KST ISO 8601로 변환</span>
+        <span class="st">"timestamp_updated"</span>: <span class="nu">1700000000</span>,
+        <span class="st">"voted_up"</span>: <span class="kw">true</span>,             <span class="cm"># true=추천 / false=비추천 (ML 정답 레이블)</span>
+        <span class="st">"votes_up"</span>: <span class="nu">42</span>,
+        <span class="st">"votes_funny"</span>: <span class="nu">3</span>,
+        <span class="st">"weighted_vote_score"</span>: <span class="st">"0.9"</span>,
+        <span class="st">"comment_count"</span>: <span class="nu">1</span>,
+        <span class="st">"steam_purchase"</span>: <span class="kw">true</span>,
+        <span class="st">"received_for_free"</span>: <span class="kw">false</span>,
+        <span class="st">"written_during_early_access"</span>: <span class="kw">false</span>
+      }
+    ],
+    <span class="st">"cursor"</span>: <span class="st">"AoJwpYSa..."</span>,        <span class="cm"># 다음 페이지 cursor. 없으면 수집 완료</span>
+    <span class="st">"query_summary"</span>: {
+      <span class="st">"total_reviews"</span>: <span class="nu">28400</span>,
+      <span class="st">"total_positive"</span>: <span class="nu">26500</span>,
+      <span class="st">"total_negative"</span>: <span class="nu">1900</span>,
+      <span class="st">"review_score_desc"</span>: <span class="st">"매우 긍정적"</span>
+    }
+  }
+}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 페이지네이션 -->
+<section id="pagination" class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Cursor 페이지네이션</h2>
+    <p>기초 크롤링에서는 <code>?page=2</code>처럼 페이지 번호로 이동했습니다. Steam API는 <strong>cursor</strong>를 씁니다. 커서는 "지금 어디까지 읽었는지"를 나타내는 책갈피입니다.</p>
+
+    <div class="flow-steps" style="margin:20px 0">
+      <div class="fstep">
+        <div class="num">STEP 1</div>
+        <div class="label">첫 호출</div>
+        <div class="sub">cursor = <code>"*"</code></div>
+      </div>
+      <div class="fstep">
+        <div class="num">STEP 2</div>
+        <div class="label">응답 받기</div>
+        <div class="sub">reviews 배열 + 새 cursor</div>
+      </div>
+      <div class="fstep">
+        <div class="num">STEP 3</div>
+        <div class="label">cursor 저장</div>
+        <div class="sub">파일에 기록해 중단 대비</div>
+      </div>
+      <div class="fstep">
+        <div class="num">STEP 4</div>
+        <div class="label">다음 호출</div>
+        <div class="sub">저장한 cursor 사용</div>
+      </div>
+      <div class="fstep">
+        <div class="num">STEP 5</div>
+        <div class="label">완료 판단</div>
+        <div class="sub">reviews 빈 배열이면 끝</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="codeblock">
+<span class="kw">def</span> <span class="fn">collect_reviews</span>(app_id):
+    cursor = <span class="st">"*"</span>          <span class="cm"># 항상 "*"로 시작</span>
+    <span class="kw">while</span> <span class="kw">True</span>:
+        data = call_api(app_id, cursor)
+        reviews = data[<span class="st">"reviews"</span>]
+
+        <span class="kw">if not</span> reviews:   <span class="cm"># 빈 배열 = 더 이상 없음</span>
+            <span class="kw">break</span>
+
+        save_reviews(reviews)
+        cursor = data[<span class="st">"cursor"</span>]   <span class="cm"># 다음 cursor로 교체</span>
+        save_cursor(app_id, cursor)   <span class="cm"># 중단 대비: 파일/DB에 저장</span>
+        time.sleep(<span class="nu">1.5</span>)           <span class="cm"># 서버 과부하 방지</span>
+      </div>
+      <div class="callout" style="margin-top:0">
+        <strong>중단 후 재개</strong> — 프로그램이 꺼지더라도, 마지막으로 저장한 cursor부터 다시 시작하면 처음부터 다시 받을 필요가 없습니다. 게임 하나에 리뷰가 수만 개일 수 있어서 재개 기능이 필수입니다.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">429 Too Many Requests 처리</h3>
+      <p style="font-size:14px">짧은 시간에 너무 많은 요청을 보내면 서버가 429를 돌려보냅니다. <strong>지수 백오프</strong>(exponential backoff): 처음엔 1초, 그다음엔 2초, 4초, 8초... 로 대기 시간을 늘려 가며 재시도합니다.</p>
+      <div class="codeblock">
+<span class="kw">import</span> <span class="va">time</span>
+
+<span class="kw">def</span> <span class="fn">call_with_backoff</span>(url, params, max_retries=<span class="nu">5</span>):
+    wait = <span class="nu">1</span>
+    <span class="kw">for</span> attempt <span class="kw">in</span> range(max_retries):
+        res = requests.get(url, params=params)
+        <span class="kw">if</span> res.status_code == <span class="nu">200</span>:
+            <span class="kw">return</span> res.json()
+        <span class="kw">if</span> res.status_code == <span class="nu">429</span>:
+            time.sleep(wait)
+            wait *= <span class="nu">2</span>    <span class="cm"># 대기 시간 2배씩 증가</span>
+    <span class="kw">raise</span> Exception(<span class="st">"최대 재시도 횟수 초과"</span>)
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 개인정보 -->
+<section id="privacy" class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>개인정보: steamid 해시 처리</h2>
+    <p>Steam 리뷰에는 작성자의 <code>steamid</code>(고유 번호)가 들어 있습니다. 이 값은 개인을 추적하는 데 쓰일 수 있어서 <strong>원본을 저장하지 않고</strong> SHA-256 해시로 바꿔 저장합니다.</p>
+    <div class="card">
+      <div class="codeblock">
+<span class="kw">import</span> <span class="va">hashlib, os</span>
+
+<span class="cm"># 환경변수에서 salt 읽기 (코드에 직접 쓰지 않음!)</span>
+SALT = os.environ.get(<span class="st">"HASH_SALT"</span>, <span class="st">""</span>)
+
+<span class="kw">def</span> <span class="fn">hash_steamid</span>(steamid: str) -> str:
+    raw = (SALT + steamid).encode(<span class="st">"utf-8"</span>)
+    <span class="kw">return</span> hashlib.sha256(raw).hexdigest()
+
+<span class="cm"># 사용 예</span>
+author_hash = hash_steamid(review[<span class="st">"author"</span>][<span class="st">"steamid"</span>])
+<span class="cm"># steamid 원본은 여기서 버리고, author_hash만 CSV에 저장</span>
+      </div>
+      <div class="callout">
+        <strong>salt</strong>란? 해시에 섞는 비밀 문자열입니다. salt 없이 해시하면 steamid가 같은 사람의 해시도 항상 같아져서 역추적이 쉬워집니다. <code>HASH_SALT</code> 환경변수를 설정해 사용합니다.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 게임 목록 -->
+<section id="games" class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>수집 대상 게임 20개</h2>
+    <p>아래 App ID는 Steam URL의 <code>/app/<b>숫자</b>/</code> 부분에서 가져왔습니다.</p>
+    <div class="game-grid">
+      <div class="game-card"><div class="gname">SILENT HILL f</div><div class="gid">2947440</div><a href="https://steamcommunity.com/app/2947440/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">ONCE HUMAN</div><div class="gid">2139460</div><a href="https://steamcommunity.com/app/2139460/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">산나비 Sanabi</div><div class="gid">1562700</div><a href="https://steamcommunity.com/app/1562700/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">Stardew Valley</div><div class="gid">413150</div><a href="https://steamcommunity.com/app/413150/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">Project Zomboid</div><div class="gid">108600</div><a href="https://steamcommunity.com/app/108600/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">Palworld</div><div class="gid">1623730</div><a href="https://steamcommunity.com/app/1623730/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">CloverPit</div><div class="gid">3314790</div><a href="https://steamcommunity.com/app/3314790/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">루비나이트 Rubinite</div><div class="gid">1845250</div><a href="https://steamcommunity.com/app/1845250/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">Apex Legends™</div><div class="gid">1172470</div><a href="https://steamcommunity.com/app/1172470/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">Rain World</div><div class="gid">312520</div><a href="https://steamcommunity.com/app/312520/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">Forager</div><div class="gid">751780</div><a href="https://steamcommunity.com/app/751780/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">고블린 위크</div><div class="gid">3794610</div><a href="https://steamcommunity.com/app/3794610/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">철권8 Tekken 8</div><div class="gid">1778820</div><a href="https://steamcommunity.com/app/1778820/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">마라톤 Marathon</div><div class="gid">3065800</div><a href="https://steamcommunity.com/app/3065800/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">서브노티카2 Subnautica 2</div><div class="gid">1962700</div><a href="https://steamcommunity.com/app/1962700/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">마피아: 올드 컨트리</div><div class="gid">1941540</div><a href="https://steamcommunity.com/app/1941540/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">Deviator</div><div class="gid">2620730</div><a href="https://steamcommunity.com/app/2620730/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">Emissary Zero</div><div class="gid">3176060</div><a href="https://steamcommunity.com/app/3176060/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">애니모 Aniimo</div><div class="gid">4126040</div><a href="https://steamcommunity.com/app/4126040/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+      <div class="game-card"><div class="gname">퍼스트 디센던트</div><div class="gid">2074920</div><a href="https://steamcommunity.com/app/2074920/reviews/?browsefilter=toprated&filterLanguage=koreana" target="_blank">리뷰 페이지 →</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- 작업 순서 -->
+<section id="order" class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>작업 순서</h2>
+    <ul class="order-list">
+      <li>
+        <div class="oi">1</div>
+        <div class="ot">
+          <div class="otitle">app_ids.csv 작성 & 확인</div>
+          <div class="osub">20개 App ID를 조사해 CSV로 정리. 못 찾거나 후보가 여럿인 게임은 표시한 뒤 담당자 확인. <code>ai/absa/crawler/app_ids.csv</code></div>
+        </div>
+      </li>
+      <li>
+        <div class="oi">2</div>
+        <div class="ot">
+          <div class="otitle">API 단건 호출 검증</div>
+          <div class="osub">게임 1개로 <code>IUserReviewsService/GetAppReviews</code>를 실제 호출해 응답 필드가 스펙 문서와 일치하는지 확인. 추측 금지.</div>
+        </div>
+      </li>
+      <li>
+        <div class="oi">3</div>
+        <div class="ot">
+          <div class="otitle">수집 스크립트 구현</div>
+          <div class="osub">cursor 페이지네이션, 중단 후 재개, steamid 해시, raw JSON 저장, 429 백오프. <code>collect_steam.py</code></div>
+        </div>
+      </li>
+      <li>
+        <div class="oi">4</div>
+        <div class="ot">
+          <div class="otitle">전체 수집 실행</div>
+          <div class="osub">20개 게임 순서대로 수집. 오래 걸리는 게임(리뷰 수만 개)은 하룻밤 돌릴 수도 있음.</div>
+        </div>
+      </li>
+      <li>
+        <div class="oi">5</div>
+        <div class="ot">
+          <div class="otitle">검증 리포트 확인</div>
+          <div class="osub">게임별 수집 수 vs <code>total_reviews</code>, 언어별 개수 비교. 큰 차이가 있으면 원인 추정.</div>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- 작업 로그 -->
+<section id="log" class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>작업 로그</h2>
+    <p style="font-size:14px;color:var(--mute);margin-bottom:20px">시각은 한국 시간(KST) 기준. <code>~</code>가 붙은 항목은 앞뒤 기록으로 추정한 시각.</p>
+
+    <div class="log-entry">
+      <div class="log-date">2026-11-30 (월)</div>
+      <div class="log-row"><span class="ts">~오전</span><span class="msg">메이플스토리 대신 Steam으로 수집 대상 변경 결정 (회의)</span></div>
+      <div class="log-row"><span class="ts">~오전</span><span class="msg">수집 대상 게임 20개 목록 확정 (<code>게임 유저 댓글 데이터 수집.md</code>)</span></div>
+      <div class="log-row"><span class="ts">~오전</span><span class="msg">수집 데이터 스펙 작성 — API 컬럼·필터링·라벨링 계획 (<code>PaperBird_유저반응모니터링_수집데이터.md</code>)</span></div>
+      <div class="log-row"><span class="ts">~오전</span><span class="msg">에이전트 프롬프트 작성 (<code>paperbird_steam_agent.md</code>)</span></div>
+      <div class="log-row"><span class="ts">~오전</span><span class="msg">PaperBird 레포 티켓 2개 생성 <span class="tag ticket">#35 app_ids + API 검증</span> <span class="tag ticket">#36 수집기 구현</span></span></div>
+      <div class="log-row"><span class="ts">~오전</span><span class="msg">이 학습 페이지(<code>docs/steam.html</code>) 작성 <span class="tag start">시작</span></span></div>
+    </div>
+
+    <div class="log-entry" style="opacity:.45">
+      <div class="log-date">다음 작업</div>
+      <div class="log-row"><span class="ts">예정</span><span class="msg">app_ids.csv 20개 완성 & API 단건 호출 테스트</span></div>
+      <div class="log-row"><span class="ts">예정</span><span class="msg">collect_steam.py 구현 & 1개 게임 시험 수집</span></div>
+      <div class="log-row"><span class="ts">예정</span><span class="msg">20개 게임 전체 수집 실행</span></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:20px;border-top:1px solid var(--line)">
+  <div class="wrap" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+    <span style="font-size:14px;color:var(--mute)">tosolvetheproblem / crawling_practice</span>
+    <a href="index.html" style="font-size:14px">← 기초 크롤링 페이지로</a>
+  </div>
+</footer>
+
+<button class="theme-btn" onclick="toggleTheme()" title="다크/라이트 전환">🌙</button>
+
+<script>
+function toggleTheme(){const r=document.documentElement;const c=r.getAttribute('data-theme');r.setAttribute('data-theme',c==='dark'?'light':'dark');localStorage.setItem('theme',r.getAttribute('data-theme'))}
+(function(){const t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t)})();
+
+document.querySelectorAll('.copy-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const code=btn.closest('.codeblock').innerText.replace('복사','').trim();
+    navigator.clipboard.writeText(code).then(()=>{btn.textContent='✓ 복사됨';setTimeout(()=>btn.textContent='복사',1500)});
+  });
+});
+</script>
+</body>
+</html>
